@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--namespace = 接口的全类名-->
+<mapper namespace="com.itheima.mapper.EmpMapper">
+<!--一、分页展示员工信息-->
+    <!-- 为EmpMapper接口 中的 list（）方法 编写select语句   -->
+    <!--resultType 每一条查询的数据 自动封装 到 Emp类型的对象中    -->
+    <select id="list" resultType="com.itheima.pojo.Emp">
+        select e.*, d.name deptName from emp e left join dept d on e.dept_id = d.id
+    <!--where-->
+    <!--<where>:根据查询条件，来生成where关键字，并会自动去除条件前面多余的and或or。-->
+        <where>
+        <!--动态SQL   <if test=”条件”>sql语句</if>   -->
+            <if test="name != null and name !=''">
+        <!--模糊查询-->
+                <!--%#{name}% 中的#{name}会变成 %？% 中的？-->
+                <!-- e.name like '%#{name}%'-->
+                <!--使用字符串拼接 concat('%',#{name},'%')-->
+                e.name like concat('%',#{name},'%')
+            </if>
+            <if test="gender != null">
+                and e.gender = #{gender}
+            </if>
+            <if test="begin != null and end != null">
+            and e.entry_date between #{begin} and #{end}
+            </if>
+        </where>
+        <!--根据更新时间，倒序排序        -->
+        order by e.update_time desc
+    </select>
+
+
+
+<!--三、批量删除员工的基本信息-->
+    <!--3.1根据id批量删除员工基本信息    -->
+    <!-- 为EmpMapper接口 中的 deleteById()方法 编写delete语句   -->
+    <delete id="deleteByIds">
+        delete from emp where id in
+        <!--foreach标签，遍历集合ids[]-->
+        <!--collection指定要遍历的是集合 ids        -->
+        <!--item表示每次遍历出来的元素        -->
+        <!--separator设置遍历出来的元素之间用什么分隔        -->
+        <!--open="("表示循环开始前要拼接一个"(" -->
+        <!--close=")"表示循环结束后要拼接一个")"-->
+        <foreach collection="ids" item="id" separator="," open="(" close=")">
+                #{id}
+        </foreach>
+    </delete>
+
+
+
+<!--四、修改员工信息-->
+    <!--4.1根据id查询员工信息（基本信息、工作经历）    -->
+    <!--定义resultMap    -->
+    <!--type表示要封装到那个类型的对象中。封装到Emp类型对象中    -->
+    <resultMap id="empResultMap" type="com.itheima.pojo.Emp">
+        <!--column表示查询返回的字段        -->
+        <!--property表示要封装到Emp类型对象的哪个属性中        -->
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="phone" property="phone"/>
+        <result column="job" property="job"/>
+        <result column="salary" property="salary"/>
+        <result column="image" property="image"/>
+        <result column="entry_date" property="entryDate"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <!--封装 员工工作经历信息 到 集合 中        -->
+        <!--collection 封装集合 的 标签        -->
+        <!--property表示属性名，属性是exprList 集合      -->
+        <!--ofType表示每个封装到 exprList集合 中的元素都是 EmpExpr类型对象        -->
+        <collection property="exprList" resultMap="empResultMap" ofType="com.itheima.pojo.EmpExpr">
+            <id column="ee_id" property="id"/>
+            <result column="ee_empid" property="empId"/>
+            <result column="ee_begin" property="begin"/>
+            <result column="ee_end" property="end"/>
+            <result column="ee_company" property="company"/>
+            <result column="ee_job" property="job"/>
+        </collection>
+    </resultMap>
+
+    <!--为EmpMapper接口 中的 getById()方法 编写select语句    -->
+    <!--resultMap手动封装    -->
+    <select id="getById" resultMap="empResultMap">
+        select
+            e.*,
+            ee.id ee_id,
+            ee.emp_id ee_empid,
+            ee.begin ee_begin,
+            ee.end ee_end,
+            ee.company ee_company,
+            ee.job ee_job
+        from emp e left join emp_expr ee on e.id=ee.emp_id
+        where  e.id=#{id}
+    </select>
+
+
+
+    <!--4.2修改员工信息（基本信息、工作经历）
+        4.2.1根据员工id，更新修改员工的基本信息    -->
+    <!--为EmpMapper接口 中的 updatById()方法 编写update语句    -->
+    <update id="updatById">
+        update emp
+            <!--<set>标签：会自动生成set关键字；会自动删除掉更新字段后多余的逗号-->
+            <set>
+                <!--<if>标签，传入的username不为空，也不为空串-->
+                <if test="username!=null and username!=''">username=#{username},</if>
+                <if test="password!=null and password!=''">password=#{password},</if>
+                <if test="gender!=null and gender!=''">gender=#{gender},</if>
+                <if test="phone!=null and phone!=''">phone=#{phone},</if>
+                <if test="job!=null and job!=''">job=#{job},</if>
+                <if test="salary!=null and salary!=''">salary=#{salary},</if>
+                <if test="image!=null and image!=''">image=#{image},</if>
+                <if test="entryDate!=null and entryDate!=''">entry_date=#{entryDate},</if>
+                <if test="deptId!=null and deptId!=''">dept_id=#{deptId},</if>
+                <if test="updateTime!=null and updateTime!=''">update_time=#{updateTime}</if>
+            </set>
+        where id=#{id}
+    </update>
+
+
+
+<!--五、统计员工信息
+    5.1员工职位统计-->
+    <!-- 为EmpMapper接口 中的 countEmpJobDatta（）方法 编写select语句   -->
+    <!--resultType 每一条查询的数据 自动封装 到 Map类型的对象中    -->
+    <select id="countEmpJobDatta" resultType="java.util.Map">
+<!--        写法一-->
+<!--        select-->
+<!--            (case job-->
+<!--                when 1 then '班主任'-->
+<!--                when 2 then '讲师'-->
+<!--                when 3 then '学生主管'-->
+<!--                when 4 then '校验主管'-->
+<!--                when 5 then '咨询师'-->
+<!--                else '其他' end) pos,-->
+<!--            count(*) num-->
+<!--            from emp groud by job order by num asc;-->
+
+<!--        写法二-->
+        select
+        (case
+        when job=1 then '班主任'
+        when job=2 then '讲师'
+        when job=3 then '学生主管'
+        when job=4 then '校验主管'
+        when job=5 then '咨询师'
+        else '其他' end) pos,
+        count(*) num
+        from emp group by job order by num asc;
+    </select>
+
+
+    <!--5.2统计员工性别人数    -->
+    <select id="countEmpGenderData" resultType="java.util.Map">
+        select
+            if(gender=1,'男员工','女员工') name,
+            count(*) value
+        from emp group by gender
+    </select>
+</mapper>

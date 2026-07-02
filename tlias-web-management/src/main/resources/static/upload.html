@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>上传文件</title>
+</head>
+<body>
+
+<!--http://localhost:8080/upload.html-->
+<!--提交路径：/upload-->
+<!--请求方式：post-->
+<!--    <form action="/upload" method="post" enctype="multipart/form-data">-->
+
+<!--使用http://localhost:8080/upload就能直接用idea插件开启的浏览器使用/upload请求路径，然后联调后端-->
+    <form action="http://localhost:8080/upload" method="post" enctype="multipart/form-data">
+        姓名: <input type="text" name="name"><br>
+        年龄: <input type="text" name="age"><br>
+        头像: <input type="file" name="file"><br>
+        <input type="submit" value="提交">
+    </form>
+
+</body>
+</html>
